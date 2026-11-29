@@ -23,18 +23,11 @@
 // @match          *://m.youtube.com/*
 // @match          *://music.youtube.com/*
 //
-// @connect        red.umbra.team
-// @connect        geekr.vercel.app
-// @connect        x.umbra.team
-// @connect        wikiwand.com
-// @connect        *.wikiwand.com
-//
 // @run-at         document-start
 //
 // @grant          GM_getValue
 // @grant          GM_setValue
 // @grant          GM_registerMenuCommand
-// @grant          GM_xmlhttpRequest
 // ==/UserScript==
 
 (function() {
@@ -52,51 +45,11 @@
     const currentUrl = window.location.href;
     const hostname = window.location.hostname;
 
-    // Cache duration for unreachable hosts to avoid repeated timeouts (60 seconds)
-    const FAILURE_CACHE_TTL = 60 * 1000;
-    // Timeout for availability checks (2.5 seconds)
-    const REQUEST_TIMEOUT = 2500;
-
-    function clearHostCaches() {
-        ['red.umbra.team', 'geekr.vercel.app', 'x.umbra.team', 'www.wikiwand.com'].forEach(host => {
-            GM_setValue(`down_${host}`, 0);
-        });
-    }
-
-    function isHostCachedDown(targetUrl) {
-        try {
-            const host = new URL(targetUrl).hostname;
-            const downUntil = GM_getValue(`down_${host}`, 0);
-            return Date.now() < downUntil;
-        } catch (e) {
-            return false;
-        }
-    }
-
-    function markHostDown(targetUrl) {
-        try {
-            const host = new URL(targetUrl).hostname;
-            GM_setValue(`down_${host}`, Date.now() + FAILURE_CACHE_TTL);
-        } catch (e) {
-            // ignore
-        }
-    }
-
-    function clearHostDown(targetUrl) {
-        try {
-            const host = new URL(targetUrl).hostname;
-            GM_setValue(`down_${host}`, 0);
-        } catch (e) {
-            // ignore
-        }
-    }
-
     // Toggle setting and reload page or return to original site
     function toggleSetting(name, key) {
         const newValue = !settings[name];
         GM_setValue(key, newValue);
         settings[name] = newValue;
-        clearHostCaches();
 
         // If redirect was disabled while currently on the target frontend, redirect back to original website
         if (!newValue) {
@@ -140,55 +93,6 @@
     GM_registerMenuCommand(`Wikipedia -> Wikiwand: ${settings.wikipedia ? '✅ ON' : '❌ OFF'}`, () => toggleSetting('wikipedia', 'redirect_wikipedia'));
     GM_registerMenuCommand(`YouTube -> Stream Tube: ${settings.youtube ? '✅ ON' : '❌ OFF'}`, () => toggleSetting('youtube', 'redirect_youtube'));
 
-    // Check if target URL is reachable and returns HTTP 2xx or 3xx
-    function checkUrlAvailability(url) {
-        return new Promise((resolve) => {
-            function sendReq(method) {
-                GM_xmlhttpRequest({
-                    method: method,
-                    url: url,
-                    timeout: REQUEST_TIMEOUT,
-                    onload: function(response) {
-                        // If HEAD is rejected with 405 Method Not Allowed or 501 Not Implemented, fallback to GET
-                        if (method === 'HEAD' && (response.status === 405 || response.status === 501)) {
-                            sendReq('GET');
-                            return;
-                        }
-                        const isAvailable = response.status >= 200 && response.status < 400;
-                        resolve(isAvailable);
-                    },
-                    onerror: function() {
-                        resolve(false);
-                    },
-                    ontimeout: function() {
-                        resolve(false);
-                    }
-                });
-            }
-
-            try {
-                sendReq('HEAD');
-            } catch (err) {
-                resolve(false);
-            }
-        });
-    }
-
-    async function safeRedirect(targetUrl) {
-        if (isHostCachedDown(targetUrl)) {
-            return;
-        }
-
-        const isAvailable = await checkUrlAvailability(targetUrl);
-        if (isAvailable) {
-            clearHostDown(targetUrl);
-            window.location.replace(targetUrl);
-        } else {
-            markHostDown(targetUrl);
-            console.warn(`[Redirector] Target unavailable (${targetUrl}), skipping redirect.`);
-        }
-    }
-
     // ==========================================
     // 1. Reddit to Redlib
     // ==========================================
@@ -198,7 +102,7 @@
         const targetUrl = targetInstance + urlObj.pathname + urlObj.search + urlObj.hash;
 
         if (targetUrl !== currentUrl) {
-            safeRedirect(targetUrl);
+            window.location.replace(targetUrl);
             return;
         }
     }
@@ -206,21 +110,39 @@
     // ==========================================
     // 2. Habr to Geekr
     // ==========================================
-    if (settings.habr && /(?:^|\.)habr\.com$/.test(hostname)) {
-        // Skip sandbox posts as Geekr does not support sandbox
-        if (!window.location.pathname.includes('/sandbox/')) {
-            const match = window.location.pathname.match(/\/(?:articles|post|news)\/(\d+)/);
-            if (match) {
-                const postId = match[1];
-                const hash = window.location.hash || '';
-                const targetUrl = `https://geekr.vercel.app/post/${postId}/${hash}`;
+    if (settings.habr && window.top === window.self && /(?:^|\.)habr\.com$/.test(hostname)) {
+        let lastCheckedHabrHref = '';
 
-                if (targetUrl !== currentUrl) {
-                    safeRedirect(targetUrl);
-                    return;
-                }
+        const redirectHabr = () => {
+            const href = window.location.href;
+            if (lastCheckedHabrHref === href) return;
+            lastCheckedHabrHref = href;
+
+            // Skip sandbox posts as Geekr does not support sandbox
+            if (window.location.pathname.includes('/sandbox/')) return;
+
+            const match = window.location.pathname.match(/\/(?:articles|post|news|p)\/(\d+)/);
+            if (!match) return;
+
+            const postId = match[1];
+            const hash = window.location.hash || '';
+            const targetUrl = `https://geekr.vercel.app/post/${postId}/${hash}`;
+
+            if (targetUrl !== href) {
+                window.location.replace(targetUrl);
             }
-        }
+        };
+
+        // Follow Habr SPA navigations without relying on page-context history patching
+        window.addEventListener('popstate', redirectHabr);
+        setInterval(() => {
+            if (lastCheckedHabrHref !== window.location.href) {
+                redirectHabr();
+            }
+        }, 500);
+
+        redirectHabr();
+        return;
     }
 
     // ==========================================
@@ -232,7 +154,7 @@
         const targetUrl = targetInstance + urlObj.pathname + urlObj.search + urlObj.hash;
 
         if (targetUrl !== currentUrl) {
-            safeRedirect(targetUrl);
+            window.location.replace(targetUrl);
             return;
         }
     }
@@ -252,7 +174,7 @@
                     const hash = window.location.hash || '';
                     const targetUrl = `https://www.wikiwand.com/${lang}/${article}${hash}`;
 
-                    safeRedirect(targetUrl);
+                    window.location.replace(targetUrl);
                     return;
                 }
             }
