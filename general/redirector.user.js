@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name           ⚙ [General] Redirector
 // @namespace      github.com/koresent/userscripts
-// @version        1.2.1
-// @description    Automatically redirects Reddit, Habr, X, and Wikipedia to alternative frontends with toggleable menus.
+// @version        1.3.0
+// @description    Automatically redirects Reddit, Habr, X, Wikipedia, and YouTube to alternative frontends/apps with toggleable menus.
 // @author         Koresent
 // @license        GPL-3.0
 // @icon           https://www.svgrepo.com/show/183574/curved-arrow-share.svg
@@ -19,6 +19,9 @@
 // @match          *://x.umbra.team/*
 // @match          *://*.wikipedia.org/wiki/*
 // @match          *://*.wikiwand.com/*
+// @match          *://www.youtube.com/*
+// @match          *://m.youtube.com/*
+// @match          *://music.youtube.com/*
 //
 // @connect        red.umbra.team
 // @connect        geekr.vercel.app
@@ -42,7 +45,8 @@
         reddit: GM_getValue('redirect_reddit', true),
         habr: GM_getValue('redirect_habr', true),
         x: GM_getValue('redirect_x', true),
-        wikipedia: GM_getValue('redirect_wikipedia', true)
+        wikipedia: GM_getValue('redirect_wikipedia', true),
+        youtube: GM_getValue('redirect_youtube', true)
     };
 
     const currentUrl = window.location.href;
@@ -134,6 +138,7 @@
     GM_registerMenuCommand(`Habr -> Geekr: ${settings.habr ? '✅ ON' : '❌ OFF'}`, () => toggleSetting('habr', 'redirect_habr'));
     GM_registerMenuCommand(`X -> Nitter: ${settings.x ? '✅ ON' : '❌ OFF'}`, () => toggleSetting('x', 'redirect_x'));
     GM_registerMenuCommand(`Wikipedia -> Wikiwand: ${settings.wikipedia ? '✅ ON' : '❌ OFF'}`, () => toggleSetting('wikipedia', 'redirect_wikipedia'));
+    GM_registerMenuCommand(`YouTube -> Stream Tube: ${settings.youtube ? '✅ ON' : '❌ OFF'}`, () => toggleSetting('youtube', 'redirect_youtube'));
 
     // Check if target URL is reachable and returns HTTP 2xx or 3xx
     function checkUrlAvailability(url) {
@@ -252,5 +257,63 @@
                 }
             }
         }
+    }
+
+    // ==========================================
+    // 5. YouTube to Stream Tube
+    // ==========================================
+    if (settings.youtube && window.top === window.self && /^(?:www|m|music)\.youtube\.com$/i.test(hostname)) {
+        const getYouTubeTarget = (href) => {
+            const urlObj = new URL(href);
+            const path = urlObj.pathname;
+            if (path === '/watch' && urlObj.searchParams.get('v')) return { kind: 'video', url: urlObj };
+            if (path.startsWith('/shorts/')) return { kind: 'video', url: urlObj };
+            if (path === '/playlist' && urlObj.searchParams.get('list')) return { kind: 'playlist', url: urlObj };
+            if (/^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)/.test(path)) return { kind: 'channel', url: urlObj };
+            return null;
+        };
+
+        const getPlayingVideo = () => {
+            return document.querySelector('#movie_player video, video.html5-main-video, ytd-reel-video-renderer[is-active] video, video');
+        };
+
+        const buildStreamTubeLink = (target) => {
+            const url = new URL(target.url.href);
+            if (target.kind === 'video') {
+                const video = getPlayingVideo();
+                if (video && video.currentTime > 5 && !(video.duration && video.duration - video.currentTime < 5)) {
+                    url.searchParams.set('t', Math.floor(video.currentTime) + 's');
+                }
+            }
+            return 'streamtube://open?url=' + encodeURIComponent(url.href);
+        };
+
+        let lastRedirectedHref = '';
+
+        const redirectYouTube = () => {
+            const href = window.location.href;
+            const target = getYouTubeTarget(href);
+            if (!target || lastRedirectedHref === href) return;
+
+            lastRedirectedHref = href;
+            const video = getPlayingVideo();
+            const link = buildStreamTubeLink(target);
+            if (video && !video.paused) video.pause();
+            window.location.href = link;
+        };
+
+        // Follow YouTube SPA navigations
+        window.addEventListener('yt-navigate-finish', redirectYouTube);
+        window.addEventListener('popstate', redirectYouTube);
+
+        let lastObservedHref = window.location.href;
+        setInterval(() => {
+            if (lastObservedHref !== window.location.href) {
+                lastObservedHref = window.location.href;
+                redirectYouTube();
+            }
+        }, 700);
+
+        redirectYouTube();
     }
 })();
