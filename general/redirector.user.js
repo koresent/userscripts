@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [General] Redirector
 // @namespace      github.com/koresent/userscripts
-// @version        1.3.0
+// @version        1.3.1
 // @description    Automatically redirects Reddit, Habr, X, Wikipedia, and YouTube to alternative frontends/apps with toggleable menus.
 // @author         Koresent
 // @license        GPL-3.0
@@ -28,6 +28,7 @@
 // @grant          GM_getValue
 // @grant          GM_setValue
 // @grant          GM_registerMenuCommand
+// @grant          window.close
 // ==/UserScript==
 
 (function() {
@@ -185,23 +186,20 @@
     // 5. YouTube to Stream Tube
     // ==========================================
     if (settings.youtube && window.top === window.self && /^(?:www|m|music)\.youtube\.com$/i.test(hostname)) {
-        const getYouTubeTarget = (href) => {
-            const urlObj = new URL(href);
+        const isVideoPage = (urlObj) => {
             const path = urlObj.pathname;
-            if (path === '/watch' && urlObj.searchParams.get('v')) return { kind: 'video', url: urlObj };
-            if (path.startsWith('/shorts/')) return { kind: 'video', url: urlObj };
-            if (path === '/playlist' && urlObj.searchParams.get('list')) return { kind: 'playlist', url: urlObj };
-            if (/^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)/.test(path)) return { kind: 'channel', url: urlObj };
-            return null;
+            return (path === '/watch' && Boolean(urlObj.searchParams.get('v')))
+                || path.startsWith('/shorts/')
+                || path.startsWith('/live/');
         };
 
         const getPlayingVideo = () => {
             return document.querySelector('#movie_player video, video.html5-main-video, ytd-reel-video-renderer[is-active] video, video');
         };
 
-        const buildStreamTubeLink = (target) => {
-            const url = new URL(target.url.href);
-            if (target.kind === 'video') {
+        const buildStreamTubeLink = (href) => {
+            const url = new URL(href);
+            if (isVideoPage(url)) {
                 const video = getPlayingVideo();
                 if (video && video.currentTime > 5 && !(video.duration && video.duration - video.currentTime < 5)) {
                     url.searchParams.set('t', Math.floor(video.currentTime) + 's');
@@ -214,14 +212,18 @@
 
         const redirectYouTube = () => {
             const href = window.location.href;
-            const target = getYouTubeTarget(href);
-            if (!target || lastRedirectedHref === href) return;
+            if (lastRedirectedHref === href) return;
 
             lastRedirectedHref = href;
             const video = getPlayingVideo();
-            const link = buildStreamTubeLink(target);
+            const link = buildStreamTubeLink(href);
             if (video && !video.paused) video.pause();
             window.location.href = link;
+
+            // Give the browser a moment to hand off streamtube:// before closing the tab
+            setTimeout(() => {
+                window.close();
+            }, 300);
         };
 
         // Follow YouTube SPA navigations
