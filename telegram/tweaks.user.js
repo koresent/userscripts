@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Tweaks
 // @namespace      github.com/koresent/userscripts
-// @version        1.1.0
+// @version        1.1.1
 // @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, and Chat Exporter
 // @author         Koresent
 // @license        GPL-3.0

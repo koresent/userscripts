@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Wishlist
 // @namespace      github.com/koresent/userscripts
-// @version        1.0.0
+// @version        1.0.1
 // @description    Native multi-board Wishlist tables inside Telegram Web K backed by Saved Messages registry, forum topics, and MTProto
 // @author         Koresent
 // @license        GPL-3.0

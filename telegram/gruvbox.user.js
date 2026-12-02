@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Gruvbox Dark
 // @namespace      github.com/koresent/userscripts
-// @version        1.2.1
+// @version        1.2.2
 // @description    Gruvbox Dark theme for Telegram Web K with native carousel tile, wallpaper tiling, blur, dimming, and vignette
 // @author         Koresent
 // @license        GPL-3.0
