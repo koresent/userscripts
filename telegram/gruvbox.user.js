@@ -1126,10 +1126,25 @@
     updateThemeAttribute();
     updateChatWallpaper();
 
-    // Observe DOM for settings opening and chat switches
-    const observer = new MutationObserver(() => {
-      injectCarouselTile();
-      updateChatWallpaper();
+    // Coalesce DOM mutations per animation frame to avoid redundant work during bursts
+    let rafPending = false;
+    const observer = new MutationObserver((mutations) => {
+      if (rafPending) return;
+      let hasAddedElements = false;
+      for (let i = 0; i < mutations.length; i++) {
+        if (mutations[i].addedNodes.length > 0) {
+          hasAddedElements = true;
+          break;
+        }
+      }
+      if (!hasAddedElements) return;
+
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        injectCarouselTile();
+        updateChatWallpaper();
+      });
     });
 
     observer.observe(document.body || document.documentElement, {

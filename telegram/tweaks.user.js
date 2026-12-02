@@ -1371,14 +1371,34 @@
       anchorItem.after(itemJson);
     }
 
+    let menuRafPending = false;
+
     function enable() {
       if (isRunning) return;
       isRunning = true;
       if (!menuObserver) {
-        menuObserver = new MutationObserver(() => {
-          if (!isRunning) return;
-          const activeMenus = document.querySelectorAll('.btn-menu.active');
-          activeMenus.forEach(injectIntoMenu);
+        menuObserver = new MutationObserver((mutations) => {
+          if (!isRunning || menuRafPending) return;
+          let hasAddedElements = false;
+          for (let i = 0; i < mutations.length; i++) {
+            const added = mutations[i].addedNodes;
+            for (let j = 0; j < added.length; j++) {
+              if (added[j].nodeType === 1) {
+                hasAddedElements = true;
+                break;
+              }
+            }
+            if (hasAddedElements) break;
+          }
+          if (!hasAddedElements) return;
+
+          menuRafPending = true;
+          requestAnimationFrame(() => {
+            menuRafPending = false;
+            if (!isRunning) return;
+            const activeMenus = document.querySelectorAll('.btn-menu.active');
+            activeMenus.forEach(injectIntoMenu);
+          });
         });
         menuObserver.observe(document.body, { childList: true, subtree: true });
       }
@@ -1387,6 +1407,7 @@
     function disable() {
       if (!isRunning) return;
       isRunning = false;
+      menuRafPending = false;
       if (menuObserver) {
         menuObserver.disconnect();
         menuObserver = null;
