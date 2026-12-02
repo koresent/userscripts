@@ -1933,7 +1933,8 @@
 
         if (!isRegistryLoaded) {
           isRegistryLoaded = true;
-          api.loadWishlistRegistry();
+          // Stagger initial history fetch past Telegram's and Kanban's startup requests
+          setTimeout(() => api.loadWishlistRegistry(), 5500);
           setupRealtimeListeners();
         }
         renderSidebarTabs();

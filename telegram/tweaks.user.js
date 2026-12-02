@@ -1429,6 +1429,35 @@
   /* -------------------------------------------------------------------------- */
   /* INITIALIZATION                                                             */
   /* -------------------------------------------------------------------------- */
+  // Prevent a broken peer wallpaper blob from rejecting appChatBackground.getReadyPromise()
+  // and stalling appImManager.setPeer() before chatsSelectTab() runs.
+  function installChatBackgroundGuard() {
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts++;
+      const bg = win.appImManager?.appChatBackground;
+      if (bg && typeof bg.getReadyPromise === 'function') {
+        clearInterval(timer);
+        if (bg.getReadyPromise.__twebSafeWrapped) return;
+        const origGetReady = bg.getReadyPromise.bind(bg);
+        const safeGetReady = function () {
+          try {
+            return Promise.resolve(origGetReady()).catch(() => {});
+          } catch (_) {
+            return Promise.resolve();
+          }
+        };
+        safeGetReady.__twebSafeWrapped = true;
+        bg.getReadyPromise = safeGetReady;
+        return;
+      }
+      if (attempts >= 60) {
+        clearInterval(timer);
+      }
+    }, 500);
+  }
+
+  installChatBackgroundGuard();
   renderMenu();
 
   if (config.avatarRing) {

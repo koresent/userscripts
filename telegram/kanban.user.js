@@ -4132,7 +4132,8 @@
 
         if (!isRegistryLoaded) {
           isRegistryLoaded = true;
-          api.loadBoardsRegistry();
+          // Stagger initial history fetch past Telegram's startup burst to avoid FLOOD_WAIT
+          setTimeout(() => api.loadBoardsRegistry(), 3000);
           setupRealtimeListeners();
         }
         renderSidebarTabs();
