@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Tweaks
 // @namespace      github.com/koresent/userscripts
-// @version        1.1.1
+// @version        1.1.2
 // @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, and Chat Exporter
 // @author         Koresent
 // @license        GPL-3.0
@@ -1436,6 +1436,17 @@
     script.textContent = `(() => {
       if (window.__twebBgGuardInstalled) return;
       window.__twebBgGuardInstalled = true;
+
+      // Prevent averageColor.ts / chatBackground.tsx from crashing when Telegram
+      // passes a broken/revoked blob: HTMLImageElement to ctx.drawImage().
+      const origDrawImage = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (img, ...rest) {
+        if (img instanceof HTMLImageElement && img.complete && img.naturalWidth === 0) {
+          return;
+        }
+        return origDrawImage.call(this, img, ...rest);
+      };
+
       let attempts = 0;
       const timer = setInterval(() => {
         attempts++;
