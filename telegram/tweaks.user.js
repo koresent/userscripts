@@ -1429,26 +1429,46 @@
   /* -------------------------------------------------------------------------- */
   /* INITIALIZATION                                                             */
   /* -------------------------------------------------------------------------- */
-  // Prevent a broken peer wallpaper blob from rejecting appChatBackground.getReadyPromise()
-  // and stalling appImManager.setPeer() before chatsSelectTab() runs.
+  // Prevent a broken peer wallpaper blob from rejecting appChatBackground.setBackground()
+  // or getReadyPromise() and stalling prepareFinishPeerChange() / chatsSelectTab().
   function installChatBackgroundGuard() {
     let attempts = 0;
     const timer = setInterval(() => {
       attempts++;
       const bg = win.appImManager?.appChatBackground;
-      if (bg && typeof bg.getReadyPromise === 'function') {
+      if (bg && typeof bg.getReadyPromise === 'function' && typeof bg.setBackground === 'function') {
         clearInterval(timer);
-        if (bg.getReadyPromise.__twebSafeWrapped) return;
-        const origGetReady = bg.getReadyPromise.bind(bg);
-        const safeGetReady = function () {
-          try {
-            return Promise.resolve(origGetReady()).catch(() => {});
-          } catch (_) {
-            return Promise.resolve();
-          }
-        };
-        safeGetReady.__twebSafeWrapped = true;
-        bg.getReadyPromise = safeGetReady;
+        if (!bg.getReadyPromise.__twebSafeWrapped) {
+          const origGetReady = bg.getReadyPromise.bind(bg);
+          const safeGetReady = function () {
+            try {
+              return Promise.resolve(origGetReady()).catch(() => {});
+            } catch (_) {
+              return Promise.resolve();
+            }
+          };
+          safeGetReady.__twebSafeWrapped = true;
+          bg.getReadyPromise = safeGetReady;
+        }
+        if (!bg.setBackground.__twebSafeWrapped) {
+          const origSetBg = bg.setBackground.bind(bg);
+          const safeSetBg = function (...args) {
+            const opts = args[0];
+            let res;
+            try {
+              res = origSetBg(...args);
+            } catch (_) {
+              opts?.onCachedStatus?.(true);
+              return Promise.resolve();
+            }
+            return Promise.resolve(res).catch((err) => {
+              console.warn('[TWeb Tweaks] Suppressed broken chat background error:', err);
+              opts?.onCachedStatus?.(true);
+            });
+          };
+          safeSetBg.__twebSafeWrapped = true;
+          bg.setBackground = safeSetBg;
+        }
         return;
       }
       if (attempts >= 60) {
