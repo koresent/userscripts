@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Kanban Board
 // @namespace      github.com/koresent/userscripts
-// @version        2.5.1
+// @version        2.5.2
 // @description    Native multi-board Kanban inside Telegram Web K backed by Saved Messages registry, forum topics, and MTProto
 // @author         Koresent
 // @license        GPL-3.0
@@ -1113,14 +1113,22 @@
     return `${body}\n\n---\n<!--kanban:${jsonStr}-->`;
   }
 
-  async function ensureChatLoaded(peerId) {
-    if (!peerId || peerId > 0) return;
+  async function ensureChatLoaded(peerId, maxWaitMs = 15000) {
+    if (!peerId || peerId > 0) return true;
     const chatId = Math.abs(peerId);
     const cm = win.rootScope?.managers?.appChatsManager;
-    if (cm && typeof cm.getChat === 'function') {
+    const apiProxy = win.apiManagerProxy;
+    if (!cm || typeof cm.getChat !== 'function') return false;
+
+    const deadline = Date.now() + maxWaitMs;
+    while (true) {
       try {
-        await cm.getChat(chatId);
+        const chat = (await cm.getChat(chatId)) || apiProxy?.getChat?.(chatId);
+        if (chat) return true;
       } catch (_) {}
+
+      if (Date.now() >= deadline) return false;
+      await new Promise((resolve) => setTimeout(resolve, 350));
     }
   }
 
@@ -1141,12 +1149,16 @@
       return { mm, apiProxy, afm };
     },
 
-    async loadBoardsRegistry() {
+    async loadBoardsRegistry(retryAttempt = 0) {
       const { mm, apiProxy } = this.getManagers();
-      if (!mm || !apiProxy) return;
-
       const myId = win.rootScope?.myId || win.rootScope?.managers?.appUsersManager?.getSelf()?.id;
-      if (!myId) return;
+      if (!mm || !apiProxy || !myId) {
+        if (retryAttempt < 6) {
+          const delay = Math.min(1500 * (retryAttempt + 1), 5000);
+          setTimeout(() => this.loadBoardsRegistry(retryAttempt + 1), delay);
+        }
+        return;
+      }
       state.myId = myId;
 
       try {
@@ -1239,11 +1251,8 @@
         const am = win.rootScope?.managers?.apiManager;
         const em = win.rootScope?.managers?.appEmojiManager;
 
-        for (const b of state.boards) {
-          if (b.peerId) {
-            await ensureChatLoaded(b.peerId);
-          }
-        }
+        const uniquePeerIds = [...new Set(state.boards.map((b) => b.peerId).filter((pid) => pid && pid < 0))];
+        await Promise.all(uniquePeerIds.map((pid) => ensureChatLoaded(pid)));
 
         const peerTopicMap = new Map();
         for (const b of state.boards) {
@@ -1307,7 +1316,10 @@
 
         renderSidebarTabs();
       } catch (err) {
-        // Silently ignore to avoid console spam
+        if (retryAttempt < 5) {
+          const delay = Math.min(2000 * (retryAttempt + 1), 6000);
+          setTimeout(() => this.loadBoardsRegistry(retryAttempt + 1), delay);
+        }
       }
     },
 
@@ -1472,19 +1484,20 @@
       }
     },
 
-    async loadHistory(peerId = state.peerId, topicId = state.topicId) {
+    async loadHistory(peerId = state.peerId, topicId = state.topicId, retryAttempt = 0) {
       const { mm, apiProxy } = this.getManagers();
       if (!mm || !apiProxy || !peerId) return;
 
-      await ensureChatLoaded(peerId);
       state.isLoading = true;
       renderKanbanView();
 
+      await ensureChatLoaded(peerId);
       await this.loadBoardConfig(peerId, topicId);
 
       const collectedTasks = new Map();
       let offsetId = 0;
       const limit = 100;
+      let willRetry = false;
 
       try {
         while (true) {
@@ -1536,12 +1549,24 @@
           }
         }
       } catch (err) {
-        console.error('[Kanban] Load history error:', err);
+        const isChatInvalid = err?.type === 'CHAT_ID_INVALID' || String(err?.message || '').includes('CHAT_ID_INVALID');
+        if (isChatInvalid && retryAttempt < 2) {
+          willRetry = true;
+          setTimeout(() => {
+            if (state.peerId === peerId && state.topicId === topicId) {
+              this.loadHistory(peerId, topicId, retryAttempt + 1);
+            }
+          }, 2500);
+        } else {
+          console.error('[Kanban] Load history error:', err);
+        }
       } finally {
-        state.isLoading = false;
-        renderKanbanView();
-        api.resolveCovers();
-        api.processOutbox();
+        if (!willRetry) {
+          state.isLoading = false;
+          renderKanbanView();
+          api.resolveCovers();
+          api.processOutbox();
+        }
       }
     },
 
