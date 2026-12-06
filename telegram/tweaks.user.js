@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Tweaks
 // @namespace      github.com/koresent/userscripts
-// @version        1.1.2
+// @version        1.2.0
 // @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, and Chat Exporter
 // @author         Koresent
 // @license        GPL-3.0
@@ -90,8 +90,8 @@
     );
 
     menuIds.push(
-      GM_registerMenuCommand('    ↳ Export Chat (TOON)', () =>
-        ChatExportModule.exportChat('toon')
+      GM_registerMenuCommand('    ↳ Export Chat (Minified)', () =>
+        ChatExportModule.exportChat('min')
       )
     );
 
@@ -903,7 +903,7 @@
       requestDelayMs: 400,
       progressToastId: 'tg-export-progress-toast',
       itemJsonId: 'tg-export-item-json',
-      itemToonId: 'tg-export-item-toon',
+      itemMinId: 'tg-export-item-min',
       itemStopId: 'tg-export-item-stop'
     };
 
@@ -913,80 +913,19 @@
     let menuObserver = null;
     let isRunning = false;
 
-    const ESCAPES = {
-      '\\': '\\\\',
-      '"': '\\"',
-      '\n': '\\n',
-      '\r': '\\r',
-      '\t': '\\t'
-    };
-    const NEEDS_ESCAPE = /[\\"\x00-\x1f]/g;
-    const STRUCTURAL = /[:"\\\[\]{}\x00-\x1f]/;
-    const NUMERIC_LIKE = /^[+-]?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/;
-    const UNQUOTED_KEY = /^[A-Za-z_][A-Za-z0-9_.]*$/;
-
-    function quoteToonString(val) {
-      return (
-        '"' +
-        val.replace(NEEDS_ESCAPE, (c) =>
-          ESCAPES[c] !== undefined
-            ? ESCAPES[c]
-            : '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')
-        ) +
-        '"'
-      );
+    function formatMinifiedDateTime(unixSeconds) {
+      const d = new Date(unixSeconds * 1000);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    function needsToonQuotes(val, delimiter = ',') {
-      if (!val) return true;
-      if (/^[\s\t\-\#]/.test(val) || /[\s\t]$/.test(val)) return true;
-      if (val === 'true' || val === 'false' || val === 'null') return true;
-      if (val.includes(delimiter)) return true;
-      if (STRUCTURAL.test(val)) return true;
-      if (NUMERIC_LIKE.test(val)) return true;
-      return false;
-    }
-
-    function encodeToonKey(key) {
-      return UNQUOTED_KEY.test(key) ? key : quoteToonString(key);
-    }
-
-    function encodeToonPrimitive(val, delimiter = ',') {
-      if (val === null || val === undefined) return 'null';
-      if (typeof val === 'boolean') return val ? 'true' : 'false';
-      if (typeof val === 'number')
-        return Number.isFinite(val) ? String(val) : 'null';
-      const str = String(val);
-      return needsToonQuotes(str, delimiter) ? quoteToonString(str) : str;
-    }
-
-    function serializeToon(obj) {
+    function serializeMinified(messages) {
       const lines = [];
-      for (const [key, val] of Object.entries(obj)) {
-        if (Array.isArray(val)) {
-          if (val.length === 0) {
-            lines.push(`${encodeToonKey(key)}[0]:`);
-            continue;
-          }
-          const first = val[0];
-          if (typeof first === 'object' && first !== null) {
-            const fields = Object.keys(first);
-            lines.push(
-              `${encodeToonKey(key)}[${val.length}]{${fields.map(encodeToonKey).join(',')}}:`
-            );
-            for (const item of val) {
-              const row = fields.map((f) => encodeToonPrimitive(item[f], ','));
-              lines.push('  ' + row.join(','));
-            }
-          }
-        } else if (typeof val === 'object' && val !== null) {
-          lines.push(`${encodeToonKey(key)}:`);
-          for (const [k, v] of Object.entries(val)) {
-            lines.push(`  ${encodeToonKey(k)}: ${encodeToonPrimitive(v)}`);
-          }
-        } else {
-          lines.push(`${encodeToonKey(key)}: ${encodeToonPrimitive(val)}`);
-        }
+      for (const msg of messages) {
+        const cleanText = (msg.text || '').replace(/\r?\n/g, ' ').trim();
+        if (!cleanText) continue;
+        const dt = formatMinifiedDateTime(msg.date_unixtime);
+        lines.push(`${dt} ${msg.from}: ${cleanText}`);
       }
       return lines.join('\n');
     }
@@ -1182,6 +1121,23 @@
         return;
       }
 
+      const limitInput = prompt(
+        'How many recent messages to export? (Leave empty for all)',
+        ''
+      );
+      if (limitInput === null) return;
+
+      const trimmedLimit = limitInput.trim();
+      let maxMessages = null;
+      if (trimmedLimit !== '') {
+        const parsed = Number(trimmedLimit);
+        if (!Number.isInteger(parsed) || parsed <= 0) {
+          alert('Please enter a positive integer or leave empty for all.');
+          return;
+        }
+        maxMessages = parsed;
+      }
+
       activeAbortController = new AbortController();
       activeFormat = format;
       activeExportCount = 0;
@@ -1197,15 +1153,21 @@
 
       try {
         while (!signal.aborted) {
+          const remaining =
+            maxMessages !== null
+              ? maxMessages - resultMessages.length
+              : EXPORT_CONFIG.batchLimit;
+          if (remaining <= 0) break;
+
           const res = await messagesManager.getHistory({
             peerId: peerId,
             threadId: chat.threadId,
-            limit: EXPORT_CONFIG.batchLimit,
+            limit: Math.min(EXPORT_CONFIG.batchLimit, remaining),
             offsetId: offsetId,
             addOffset: 0
           });
 
-          const history = res.history || [];
+          const history = (res.history || []).slice().sort((a, b) => b - a);
           if (history.length === 0) break;
 
           let addedInBatch = 0;
@@ -1219,6 +1181,12 @@
               if (rawMsg) {
                 resultMessages.push(formatMessage(rawMsg, peerId));
                 addedInBatch++;
+                if (
+                  maxMessages !== null &&
+                  resultMessages.length >= maxMessages
+                ) {
+                  break;
+                }
               }
             }
           }
@@ -1227,6 +1195,7 @@
           updateProgressToast(activeExportCount);
 
           if (
+            (maxMessages !== null && resultMessages.length >= maxMessages) ||
             res.isEnd?.top ||
             res.isEnd?.both ||
             addedInBatch === 0 ||
@@ -1250,13 +1219,10 @@
 
       if (resultMessages.length > 0) {
         resultMessages.sort((a, b) => a.id - b.id);
-        const payload = {
-          chat_title: chatTitle,
-          peer_id: peerId,
-          exported_at: new Date().toISOString(),
-          total_messages: resultMessages.length,
-          messages: resultMessages
-        };
+        const finalMessages =
+          maxMessages !== null && resultMessages.length > maxMessages
+            ? resultMessages.slice(-maxMessages)
+            : resultMessages;
 
         const safeTitle = chatTitle.replace(/[^a-zA-Z0-9_\-\.]/g, '_');
         const timestamp = new Date()
@@ -1264,13 +1230,20 @@
           .slice(0, 19)
           .replace(/[:T]/g, '-');
 
-        if (format === 'toon') {
+        if (format === 'min') {
           triggerDownload(
-            serializeToon(payload),
-            `tg_${safeTitle}_${timestamp}.toon`,
+            serializeMinified(finalMessages),
+            `tg_${safeTitle}_${timestamp}.txt`,
             'text/plain;charset=utf-8'
           );
         } else {
+          const payload = {
+            chat_title: chatTitle,
+            peer_id: peerId,
+            exported_at: new Date().toISOString(),
+            total_messages: finalMessages.length,
+            messages: finalMessages
+          };
           triggerDownload(
             JSON.stringify(payload, null, 2),
             `tg_${safeTitle}_${timestamp}.json`,
@@ -1278,7 +1251,7 @@
           );
         }
 
-        updateProgressToast(resultMessages.length, true);
+        updateProgressToast(finalMessages.length, true);
       } else {
         const toast = document.getElementById(EXPORT_CONFIG.progressToastId);
         if (toast) toast.remove();
@@ -1354,11 +1327,11 @@
         return;
       }
 
-      const itemToon = createMenuItem(
-        EXPORT_CONFIG.itemToonId,
+      const itemMin = createMenuItem(
+        EXPORT_CONFIG.itemMinId,
         '',
-        'Export Chat (TOON)',
-        () => exportChat('toon')
+        'Export Chat (Minified)',
+        () => exportChat('min')
       );
       const itemJson = createMenuItem(
         EXPORT_CONFIG.itemJsonId,
@@ -1367,7 +1340,7 @@
         () => exportChat('json')
       );
 
-      anchorItem.after(itemToon);
+      anchorItem.after(itemMin);
       anchorItem.after(itemJson);
     }
 
@@ -1414,7 +1387,7 @@
       }
       document
         .querySelectorAll(
-          `#${EXPORT_CONFIG.itemJsonId}, #${EXPORT_CONFIG.itemToonId}, #${EXPORT_CONFIG.itemStopId}`
+          `#${EXPORT_CONFIG.itemJsonId}, #${EXPORT_CONFIG.itemMinId}, #${EXPORT_CONFIG.itemStopId}`
         )
         .forEach((el) => el.remove());
     }
