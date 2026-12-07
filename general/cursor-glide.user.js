@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [General] Cursor Glide
 // @namespace      github.com/koresent/userscripts
-// @version        1.4.1
+// @version        1.4.2
 // @description    Smooth smear caret animation for web editors and text inputs
 // @author         Koresent
 // @license        GPL-3.0
@@ -123,35 +123,40 @@
         });
     }
 
-    function isUrlExcluded() {
-        if (!activeConfig.enabled) return true;
+    function doesRuleMatch(rule, currentHost, currentUrl) {
+        const raw = (typeof rule === 'string' ? rule : rule?.pattern || '').trim().toLowerCase();
+        if (!raw) return false;
+
+        if (raw.startsWith('/') && raw.endsWith('/') && raw.length > 2) {
+            try {
+                const regex = new RegExp(raw.slice(1, -1), 'i');
+                return regex.test(currentUrl) || regex.test(currentHost);
+            } catch (_) {
+                return false;
+            }
+        }
+
+        const pat = raw.replace(/^\*\./, '');
+        return currentHost === pat || currentHost.endsWith('.' + pat) || currentHost.includes(pat) || currentUrl.includes(pat);
+    }
+
+    function isSiteExcluded() {
         const currentHost = (location.hostname || '').toLowerCase();
         const currentUrl = (location.href || '').toLowerCase();
         if (!currentHost && !currentUrl) return false;
 
-        for (const rule of activeConfig.exclusions) {
-            const raw = (typeof rule === 'string' ? rule : rule?.pattern || '').trim().toLowerCase();
-            if (!raw) continue;
+        return activeConfig.exclusions.some(rule => doesRuleMatch(rule, currentHost, currentUrl));
+    }
 
-            if (raw.startsWith('/') && raw.endsWith('/') && raw.length > 2) {
-                try {
-                    const regex = new RegExp(raw.slice(1, -1), 'i');
-                    if (regex.test(currentUrl) || regex.test(currentHost)) return true;
-                } catch (_) {}
-                continue;
-            }
-
-            const pat = raw.replace(/^\*\./, '');
-            if (currentHost === pat || currentHost.endsWith('.' + pat) || currentHost.includes(pat) || currentUrl.includes(pat)) {
-                return true;
-            }
-        }
-        return false;
+    function isUrlExcluded() {
+        if (!activeConfig.enabled) return true;
+        return isSiteExcluded();
     }
 
     let menuIds = [];
 
     function updateMenu() {
+        if (window.self !== window.top) return;
         if (typeof GM_registerMenuCommand !== 'function') return;
 
         if (typeof GM_unregisterMenuCommand === 'function') {
@@ -161,19 +166,29 @@
         }
         menuIds = [];
 
-        const host = location.hostname || 'current site';
-        const excluded = isUrlExcluded();
-
-        if (excluded) {
-            const id = GM_registerMenuCommand(`✅ Enable Cursor Glide on ${host}`, () => {
-                toggleCurrentSiteExclusion(false);
+        if (!activeConfig.enabled) {
+            const globalId = GM_registerMenuCommand('⏸ Cursor Glide: Globally Disabled (Click to Enable)', () => {
+                activeConfig.enabled = true;
+                saveConfig(activeConfig);
+                handleConfigUpdate();
+                showToast('Cursor Glide globally enabled');
             });
-            if (id) menuIds.push(id);
+            if (globalId) menuIds.push(globalId);
         } else {
-            const id = GM_registerMenuCommand(`🚫 Disable Cursor Glide on ${host}`, () => {
-                toggleCurrentSiteExclusion(true);
-            });
-            if (id) menuIds.push(id);
+            const host = location.hostname || 'current site';
+            const excluded = isSiteExcluded();
+
+            if (excluded) {
+                const id = GM_registerMenuCommand(`✅ Enable Cursor Glide on ${host}`, () => {
+                    toggleCurrentSiteExclusion(false);
+                });
+                if (id) menuIds.push(id);
+            } else {
+                const id = GM_registerMenuCommand(`🚫 Disable Cursor Glide on ${host}`, () => {
+                    toggleCurrentSiteExclusion(true);
+                });
+                if (id) menuIds.push(id);
+            }
         }
 
         const settingsId = GM_registerMenuCommand('⚙ Cursor Glide Settings', () => {
@@ -188,6 +203,7 @@
 
     function toggleCurrentSiteExclusion(shouldExclude) {
         const host = (location.hostname || '').trim().toLowerCase();
+        const currentUrl = (location.href || '').toLowerCase();
         if (!host) return;
 
         if (shouldExclude) {
@@ -203,10 +219,7 @@
             updateMenu();
             showToast(`Cursor Glide disabled on ${host}`);
         } else {
-            activeConfig.exclusions = activeConfig.exclusions.filter(r => {
-                const pat = (typeof r === 'string' ? r : r?.pattern || '').trim().toLowerCase();
-                return pat !== host && !host.endsWith('.' + pat);
-            });
+            activeConfig.exclusions = activeConfig.exclusions.filter(r => !doesRuleMatch(r, host, currentUrl));
             saveConfig(activeConfig);
             startGlide();
             updateMenu();
