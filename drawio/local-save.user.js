@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name           ⚙ [Draw.io] Local Save Bridge
+// @name           ⚙ [Draw.io] Local Save
 // @namespace      github.com/koresent/userscripts
-// @version        1.2.1
+// @version        1.2.2
 // @description    Direct in-place local file saving and opening for Draw.io PWA without Save As dialogs
 // @author         Koresent
 // @license        GPL-3.0

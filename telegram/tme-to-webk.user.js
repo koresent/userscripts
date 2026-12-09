@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name           ⚙ [Telegram] Redirect t.me to Web K
+// @name           ⚙ [Telegram Web K] Redirect t.me
 // @namespace      github.com/koresent/userscripts
-// @version        1.1.2
+// @version        1.1.3
 // @description    Redirects all t.me links into the active Telegram Web K PWA window
 // @author         Koresent
 // @license        GPL-3.0

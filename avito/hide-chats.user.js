@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name           ⚙ [Avito] Hide & Filter Chats
+// @name           ⚙ [Avito] Hide Chats
 // @namespace      github.com/koresent/userscripts
-// @version        1.0.2
+// @version        1.0.3
 // @description    Hide unwanted Avito chats and filter hidden chats with a single click
 // @author         Koresent
 // @license        GPL-3.0

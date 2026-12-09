@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name           ⚙ [General] Redirector
 // @namespace      github.com/koresent/userscripts
-// @version        1.3.2
-// @description    Automatically redirects Reddit, Habr, X, Wikipedia, and YouTube to alternative frontends/apps with toggleable menus.
+// @version        1.3.3
+// @description    Automatically redirects Reddit, Habr, X, Wikipedia, and YouTube to alternative frontends/apps with toggleable menus
 // @author         Koresent
 // @license        GPL-3.0
 // @icon           data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIzMCIgZmlsbD0iIzFkMjAyMSIgc3Ryb2tlPSIjNTA0OTQ1IiBzdHJva2Utd2lkdGg9IjEuNSIvPjxwYXRoIGQ9Ik0zMSAyMEgyMWE0IDQgMCAwIDAtNCA0djE5YTQgNCAwIDAgMCA0IDRoMTlhNCA0IDAgMCAwIDQtNFYzMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOTI4Mzc0IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxsaW5lIHgxPSIyOSIgeTE9IjM1IiB4Mj0iNDYiIHkyPSIxOCIgc3Ryb2tlPSIjODNhNTk4IiBzdHJva2Utd2lkdGg9IjQuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTM1IDE3aDEydjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiM4M2E1OTgiIHN0cm9rZS13aWR0aD0iNC4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=
