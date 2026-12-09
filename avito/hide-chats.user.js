@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name           ⚙ [Avito] Hide & Filter Chats
 // @namespace      github.com/koresent/userscripts
-// @version        1.0.1
+// @version        1.0.2
 // @description    Hide unwanted Avito chats and filter hidden chats with a single click
 // @author         Koresent
 // @license        GPL-3.0
-// @icon           https://www.avito.ru/favicon.ico
+// @icon           data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIzMCIgZmlsbD0iIzFkMjAyMSIgc3Ryb2tlPSIjNTA0OTQ1IiBzdHJva2Utd2lkdGg9IjEuNSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDksOSkgc2NhbGUoMC41MSkiPjxjaXJjbGUgZmlsbD0iI2I4YmIyNiIgY3g9IjU5IiBjeT0iNTkiIHI9IjE2Ii8+PGNpcmNsZSBmaWxsPSIjODNhNTk4IiBjeD0iMjkiIGN5PSIyOSIgcj0iMTMiLz48Y2lyY2xlIGZpbGw9IiNmYjQ5MzQiIGN4PSI1OSIgY3k9IjI5IiByPSIxMCIvPjxjaXJjbGUgZmlsbD0iI2QzODY5YiIgY3g9IjI4LjUiIGN5PSI1OC41IiByPSI3LjUiLz48L2c+PGNpcmNsZSBjeD0iNTEiIGN5PSI1MSIgcj0iOS41IiBmaWxsPSIjMjgyODI4IiBzdHJva2U9IiM1MDQ5NDUiIHN0cm9rZS13aWR0aD0iMS41Ii8+PHBhdGggZD0iTTQ1LjUgNTFjMS42LTIuMiAzLjUtMy4zIDUuNS0zLjNzMy45IDEuMSA1LjUgMy4zYy0xLjYgMi4yLTMuNSAzLjMtNS41IDMuM3MtMy45LTEuMS01LjUtMy4zeiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWJkYmIyIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxsaW5lIHgxPSI0NiIgeTE9IjU1LjUiIHgyPSI1NiIgeTI9IjQ2LjUiIHN0cm9rZT0iI2ZlODAxOSIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==
 // @homepageURL    https://github.com/koresent/userscripts
 // @supportURL     https://github.com/koresent/userscripts/issues
 // @updateURL      https://raw.githubusercontent.com/koresent/userscripts/refs/heads/main/avito/hide-chats.user.js

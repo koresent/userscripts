@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Gruvbox Dark
 // @namespace      github.com/koresent/userscripts
-// @version        1.2.2
+// @version        1.2.3
 // @description    Gruvbox Dark theme for Telegram Web K with native carousel tile, wallpaper tiling, blur, dimming, and vignette
 // @author         Koresent
 // @license        GPL-3.0
-// @icon           https://web.telegram.org/favicon.ico
+// @icon           data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIzMCIgZmlsbD0iIzQ1ODU4OCIgc3Ryb2tlPSIjNTA0OTQ1IiBzdHJva2Utd2lkdGg9IjEuNSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIsMikgc2NhbGUoMC4xMTcpIj48cGF0aCBkPSJtMTczLjMgMjc0LjcgMzAuNCA4NC4xczMuOCA3LjkgNy45IDcuOSA2NC41LTYyLjkgNjQuNS02Mi45bDY3LjMtMTI5LjktMTY5IDc5LjF6IiBmaWxsPSIjYmRhZTkzIi8+PHBhdGggZD0ibTIxMy42IDI5Ni4zLTUuOCA2MnMtMi40IDE5IDE2LjUgMGMxOS0xOSAzNy4yLTMzLjYgMzcuMi0zMy42IiBmaWxsPSIjOTI4Mzc0Ii8+PHBhdGggZD0ibTE3My44IDI3Ny43LTYyLjUtMjAuNHMtNy41LTMtNS4xLTkuOWMuNS0xLjQgMS41LTIuNiA0LjUtNC43QzEyNC42IDIzMy4xIDM2NyAxNDYgMzY3IDE0NnM2LjgtMi4zIDEwLjktLjhjMiAuNiAzLjYgMi4zIDQgNC40LjQgMS44LjYgMy43LjUgNS41IDAgMS42LS4yIDMuMS0uNCA1LjQtMS41IDIzLjgtNDUuNyAyMDEuNi00NS43IDIwMS42cy0yLjYgMTAuNC0xMi4xIDEwLjhjLTQuNy4yLTkuMy0xLjYtMTIuNi00LjktMTguNi0xNi04Mi44LTU5LjItOTctNjguNi0uNi0uNC0xLjEtMS4xLTEuMi0xLjktLjItMSAuOS0yLjIuOS0yLjJzMTExLjgtOTkuNCAxMTQuOC0xMDkuOGMuMi0uOC0uNi0xLjItMS44LS45LTcuNCAyLjctMTM2LjIgODQuMS0xNTAuNCA5My0uOS4yLTIgLjMtMy4xLjEiIGZpbGw9IiNlYmRiYjIiLz48L2c+PGNpcmNsZSBjeD0iNTEiIGN5PSI1MSIgcj0iOS41IiBmaWxsPSIjMjgyODI4IiBzdHJva2U9IiM1MDQ5NDUiIHN0cm9rZS13aWR0aD0iMS41Ii8+PHBhdGggZD0iTTUxIDQ0YTcgNyAwIDAgMSA3IDdoLTd6IiBmaWxsPSIjZmI0OTM0Ii8+PHBhdGggZD0iTTU4IDUxYTcgNyAwIDAgMS03IDd2LTd6IiBmaWxsPSIjZmFiZDJmIi8+PHBhdGggZD0iTTUxIDU4YTcgNyAwIDAgMS03LTdoN3oiIGZpbGw9IiNiOGJiMjYiLz48cGF0aCBkPSJNNDQgNTFhNyA3IDAgMCAxIDctN3Y3eiIgZmlsbD0iI2ZlODAxOSIvPjwvc3ZnPg==
 // @homepageURL    https://github.com/koresent/userscripts
 // @supportURL     https://github.com/koresent/userscripts/issues
 // @updateURL      https://raw.githubusercontent.com/koresent/userscripts/refs/heads/main/telegram/gruvbox.user.js

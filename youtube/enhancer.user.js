@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name           ⚙ [YouTube] Enhancer (RYD, SB, Redirects, Auto-expand, Speed)
 // @namespace      github.com/koresent/userscripts
-// @version        1.1.0
+// @version        1.1.1
 // @description    A modular all-in-one script for Return YouTube Dislike, SponsorBlock, redirects, auto-expanding descriptions, and custom speed controls.
 // @author         Koresent
 // @license        GPL-3.0
-// @icon           https://www.google.com/s2/favicons?sz=64&domain=youtube.com
+// @icon           data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIzMCIgZmlsbD0iI2NjMjQxZCIgc3Ryb2tlPSIjNTA0OTQ1IiBzdHJva2Utd2lkdGg9IjEuNSIvPjxwYXRoIGQ9Ik0yNSAyMGwyMCAxMi0yMCAxMlYyMHoiIGZpbGw9IiNmYmYxYzciLz48Y2lyY2xlIGN4PSI1MSIgY3k9IjUxIiByPSI5LjUiIGZpbGw9IiMyODI4MjgiIHN0cm9rZT0iIzUwNDk0NSIgc3Ryb2tlLXdpZHRoPSIxLjUiLz48cGF0aCBkPSJNNTEgNDVsMS42IDQuNCA0LjQgMS42LTQuNCAxLjZMNTEgNTdsLTEuNi00LjRMNDUgNTFsNC40LTEuNnoiIGZpbGw9IiNmYWJkMmYiLz48L3N2Zz4=
 // @homepageURL    https://github.com/koresent/userscripts
 // @supportURL     https://github.com/koresent/userscripts/issues
 // @updateURL      https://raw.githubusercontent.com/koresent/userscripts/refs/heads/main/youtube/enhancer.user.js

@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name           ⚙ [Draw.io] Local Save Bridge
 // @namespace      github.com/koresent/userscripts
-// @version        1.2.0
+// @version        1.2.1
 // @description    Direct in-place local file saving and opening for Draw.io PWA without Save As dialogs
 // @author         Koresent
 // @license        GPL-3.0
-// @icon           https://app.diagrams.net/favicon.ico
+// @icon           data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48ZGVmcz48Y2xpcFBhdGggaWQ9ImRjIj48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyOS41Ii8+PC9jbGlwUGF0aD48L2RlZnM+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiNmZTgwMTkiLz48ZyBjbGlwLXBhdGg9InVybCgjZGMpIj48cG9seWdvbiBwb2ludHM9IjM0LDE5IDY0LDQ5IDY0LDY0IDI0LDY0IDEzLDUwIiBmaWxsPSIjZDY1ZDBlIi8+PC9nPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjMwIiBmaWxsPSJub25lIiBzdHJva2U9IiM1MDQ5NDUiIHN0cm9rZS13aWR0aD0iMS41Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOCw4KSBzY2FsZSgxLjUpIj48cGF0aCBkPSJNMjUuMjQsMTcuOTZIMjEuOTQ2bC0zLjA3MS01LjMyaC4yYTEuMTE5LDEuMTE5LDAsMCwwLDEuMTItMS4xMlY2Ljc2YTEuMTE5LDEuMTE5LDAsMCwwLTEuMTItMS4xMkgxMi45MkExLjExOSwxLjExOSwwLDAsMCwxMS44LDYuNzZ2NC43NmExLjExOSwxLjExOSwwLDAsMCwxLjEyLDEuMTJoLjIwNWwtMy4wNzEsNS4zMkg2Ljc2YTEuMTE5LDEuMTE5LDAsMCwwLTEuMTIsMS4xMnY0Ljc2YTEuMTE5LDEuMTE5LDAsMCwwLDEuMTIsMS4xMmg2LjE2YTEuMTE5LDEuMTE5LDAsMCwwLDEuMTItMS4xMlYxOS4wOGExLjExOSwxLjExOSwwLDAsMC0xLjEyLTEuMTJoLS45MjdsMy4wNzItNS4zMmgxLjg3bDMuMDcxLDUuMzJIMTkuMDhhMS4xMTksMS4xMTksMCwwLDAtMS4xMiwxLjEydjQuNzZhMS4xMTksMS4xMTksMCwwLDAsMS4xMiwxLjEyaDYuMTZhMS4xMTksMS4xMTksMCwwLDAsMS4xMi0xLjEyVjE5LjA4QTEuMTE5LDEuMTE5LDAsMCwwLDI1LjI0LDE3Ljk2WiIgZmlsbD0iI2ZiZjFjNyIvPjwvZz48Y2lyY2xlIGN4PSI1MSIgY3k9IjUxIiByPSI5LjUiIGZpbGw9IiMyODI4MjgiIHN0cm9rZT0iIzUwNDk0NSIgc3Ryb2tlLXdpZHRoPSIxLjUiLz48cGF0aCBkPSJNNTEgNDYuNXY3LjVtMCAwbC0zLTNtMyAzbDMtMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjhiYjI2IiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+
 // @homepageURL    https://github.com/koresent/userscripts
 // @supportURL     https://github.com/koresent/userscripts/issues
 // @updateURL      https://raw.githubusercontent.com/koresent/userscripts/refs/heads/main/drawio/local-save.user.js

@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name           ⚙ [General] Vim Navigation
 // @namespace      github.com/koresent/userscripts
-// @version        1.0.0
+// @version        1.0.1
 // @description    Vim-style keyboard navigation and link hints for web browsing
 // @author         Koresent
 // @license        GPL-3.0
-// @icon           https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/vim.svg
+// @icon           data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIzMCIgZmlsbD0iIzFkMjAyMSIgc3Ryb2tlPSIjNTA0OTQ1IiBzdHJva2Utd2lkdGg9IjEuNSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0LDE0KSBzY2FsZSgxLjUpIj48cGF0aCBkPSJNMi4yMTQgNC45NTR2MTMuNjE1TDcuNjU1IDI0VjEwLjMxNEwzLjMxMiAzLjg0NSAyLjIxNCA0Ljk1NHoiIGZpbGw9IiM0NTg1ODgiLz48cGF0aCBkPSJNNy4yMTMgMjIuOTM0bC00LjU1Ny00LjU0OFY1LjEzNmwuNTktLjU5NiAzLjk2NyA1LjkwOHYxMi40ODV6IiBmaWxsPSIjODNhNTk4Ii8+PHBhdGggZD0iTTIxLjc4NiAxOC40NzdsLS44NjIuOTM3LTQuMjQtNi4zNzZWMGw1LjA2OCA1LjA5Mi4wMzQgMTMuMzg1eiIgZmlsbD0iIzk4OTcxYSIvPjxwYXRoIGQ9Ik03LjQzMS4wMDFsMTIuOTk4IDE5LjgzNS0zLjYzNyAzLjYzN0wzLjc4NyAzLjY4MyA3LjQzIDB6IiBmaWxsPSIjYjhiYjI2Ii8+PC9nPjwvc3ZnPg==
 // @homepageURL    https://github.com/koresent/userscripts
 // @supportURL     https://github.com/koresent/userscripts/issues
 // @updateURL      https://raw.githubusercontent.com/koresent/userscripts/refs/heads/main/general/vim-navigation.user.js
