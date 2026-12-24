@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Tweaks
 // @namespace      github.com/koresent/userscripts
-// @version        1.2.1
-// @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, and Chat Exporter
+// @version        1.3.0
+// @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, Hide Bot All Messages, and Chat Exporter
 // @author         Koresent
 // @license        GPL-3.0
 // @icon           data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIzMCIgZmlsbD0iIzQ1ODU4OCIgc3Ryb2tlPSIjNTA0OTQ1IiBzdHJva2Utd2lkdGg9IjEuNSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIsMikgc2NhbGUoMC4xMTcpIj48cGF0aCBkPSJtMTczLjMgMjc0LjcgMzAuNCA4NC4xczMuOCA3LjkgNy45IDcuOSA2NC41LTYyLjkgNjQuNS02Mi45bDY3LjMtMTI5LjktMTY5IDc5LjF6IiBmaWxsPSIjYmRhZTkzIi8+PHBhdGggZD0ibTIxMy42IDI5Ni4zLTUuOCA2MnMtMi40IDE5IDE2LjUgMGMxOS0xOSAzNy4yLTMzLjYgMzcuMi0zMy42IiBmaWxsPSIjOTI4Mzc0Ii8+PHBhdGggZD0ibTE3My44IDI3Ny43LTYyLjUtMjAuNHMtNy41LTMtNS4xLTkuOWMuNS0xLjQgMS41LTIuNiA0LjUtNC43QzEyNC42IDIzMy4xIDM2NyAxNDYgMzY3IDE0NnM2LjgtMi4zIDEwLjktLjhjMiAuNiAzLjYgMi4zIDQgNC40LjQgMS44LjYgMy43LjUgNS41IDAgMS42LS4yIDMuMS0uNCA1LjQtMS41IDIzLjgtNDUuNyAyMDEuNi00NS43IDIwMS42cy0yLjYgMTAuNC0xMi4xIDEwLjhjLTQuNy4yLTkuMy0xLjYtMTIuNi00LjktMTguNi0xNi04Mi44LTU5LjItOTctNjguNi0uNi0uNC0xLjEtMS4xLTEuMi0xLjktLjItMSAuOS0yLjIuOS0yLjJzMTExLjgtOTkuNCAxMTQuOC0xMDkuOGMuMi0uOC0uNi0xLjItMS44LS45LTcuNCAyLjctMTM2LjIgODQuMS0xNTAuNCA5My0uOS4yLTIgLjMtMy4xLjEiIGZpbGw9IiNlYmRiYjIiLz48L2c+PGNpcmNsZSBjeD0iNTEiIGN5PSI1MSIgcj0iOS41IiBmaWxsPSIjMjgyODI4IiBzdHJva2U9IiM1MDQ5NDUiIHN0cm9rZS13aWR0aD0iMS41Ii8+PGNpcmNsZSBjeD0iNTEiIGN5PSI1MSIgcj0iNC41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmYWJkMmYiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9IjUxIiBjeT0iNTEiIHI9IjEuNiIgZmlsbD0iI2ZlODAxOSIvPjwvc3ZnPg==
@@ -31,6 +31,7 @@
     avatarRing: GM_getValue('avatarRing', true),
     noStories: GM_getValue('noStories', true),
     hideAllChats: GM_getValue('hideAllChats', true),
+    hideBotAllMessages: GM_getValue('hideBotAllMessages', true),
     chatExport: GM_getValue('chatExport', true)
   };
 
@@ -46,6 +47,8 @@
       value ? NoStoriesModule.enable() : NoStoriesModule.disable();
     } else if (key === 'hideAllChats') {
       value ? HideAllChatsModule.enable() : HideAllChatsModule.disable();
+    } else if (key === 'hideBotAllMessages') {
+      value ? HideBotAllMessagesModule.enable() : HideBotAllMessagesModule.disable();
     } else if (key === 'chatExport') {
       value ? ChatExportModule.enable() : ChatExportModule.disable();
     }
@@ -79,6 +82,13 @@
       GM_registerMenuCommand(
         `${config.hideAllChats ? '✅' : '❌'} Hide 'All Chats' folder`,
         () => updateConfig('hideAllChats', !config.hideAllChats)
+      )
+    );
+
+    menuIds.push(
+      GM_registerMenuCommand(
+        `${config.hideBotAllMessages ? '✅' : '❌'} Hide 'All Messages' in bot threads`,
+        () => updateConfig('hideBotAllMessages', !config.hideBotAllMessages)
       )
     );
 
@@ -895,6 +905,158 @@
   })();
 
   /* -------------------------------------------------------------------------- */
+  /* MODULE: Hide 'All Messages' in Threaded Bots                               */
+  /* -------------------------------------------------------------------------- */
+  const HideBotAllMessagesModule = (function () {
+    const STYLE_ID = 'tweb-hide-bot-all-messages-style';
+    const MARK_ATTR = 'data-tweb-bot-forum-no-all';
+    const BOT_ALL_SELECTOR = '[data-is-all-chats="true"][data-peer-id]:not([data-peer-id^="-"])';
+
+    // Virtualized topic rows use absolute positioning at 64px intervals, so hiding row 0
+    // alone leaves a blank slot unless the list container shifts up by the same height.
+    const CSS_STYLES = `
+      .topics-container ul.virtual-chatlist:has(> ${BOT_ALL_SELECTOR}):has(> a[data-thread-id]),
+      .topics-container ul.virtual-chatlist[${MARK_ATTR}="1"] {
+        margin-top: -64px !important;
+      }
+
+      .topics-container ul.virtual-chatlist:has(> a[data-thread-id]) > ${BOT_ALL_SELECTOR} {
+        display: none !important;
+      }
+    `;
+
+    let observer = null;
+    let isRunning = false;
+    let isSwitching = false;
+    let retryTimer = null;
+
+    function injectStyles() {
+      if (document.getElementById(STYLE_ID)) return;
+      const style = document.createElement('style');
+      style.id = STYLE_ID;
+      style.textContent = CSS_STYLES;
+      (document.head || document.documentElement).appendChild(style);
+    }
+
+    function removeStyles() {
+      const style = document.getElementById(STYLE_ID);
+      if (style) style.remove();
+    }
+
+    function isBotForumPeer(peerId) {
+      const numId = Number(peerId);
+      if (!numId || numId <= 0) return false;
+      try {
+        const user = win.apiManagerProxy?.getUser?.(numId);
+        if (user) {
+          return !!(user.pFlags?.bot && user.pFlags?.bot_forum_view);
+        }
+      } catch (e) {}
+      return true;
+    }
+
+    function syncTopicsLists() {
+      if (!isRunning) return;
+      const lists = document.querySelectorAll('.topics-container ul.virtual-chatlist');
+      for (const ul of lists) {
+        const allItem = ul.querySelector(`:scope > ${BOT_ALL_SELECTOR}`);
+        const firstTopic = ul.querySelector(':scope > a[data-thread-id]');
+
+        if (allItem && firstTopic && isBotForumPeer(allItem.dataset.peerId)) {
+          if (ul.getAttribute(MARK_ATTR) !== '1') {
+            ul.setAttribute(MARK_ATTR, '1');
+          }
+          if (!isSwitching && allItem.classList.contains('active')) {
+            isSwitching = true;
+            firstTopic.click();
+            setTimeout(() => {
+              isSwitching = false;
+            }, 500);
+          }
+        } else if (!allItem && ul.getAttribute(MARK_ATTR) === '1') {
+          // Keep offset if the virtualizer simply scrolled row 0 out of the DOM.
+          if (!firstTopic || !isBotForumPeer(firstTopic.dataset.peerId)) {
+            ul.removeAttribute(MARK_ATTR);
+          }
+        } else if (ul.hasAttribute(MARK_ATTR) && (!firstTopic || !isBotForumPeer(firstTopic.dataset.peerId))) {
+          ul.removeAttribute(MARK_ATTR);
+        }
+      }
+    }
+
+    function observeTopics() {
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+
+      const container =
+        document.querySelector('.topics-slider') ||
+        document.getElementById('column-left');
+
+      if (!container) {
+        if (isRunning) {
+          retryTimer = setTimeout(observeTopics, 1000);
+        }
+        return;
+      }
+
+      observer = new MutationObserver(() => {
+        if (!isRunning) return;
+        syncTopicsLists();
+      });
+
+      observer.observe(container, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class']
+      });
+
+      syncTopicsLists();
+    }
+
+    function enable() {
+      if (isRunning) return;
+      isRunning = true;
+      isSwitching = false;
+      injectStyles();
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', observeTopics, { once: true });
+      } else {
+        observeTopics();
+      }
+    }
+
+    function disable() {
+      if (!isRunning) return;
+      isRunning = false;
+      isSwitching = false;
+      removeStyles();
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      document
+        .querySelectorAll(`[${MARK_ATTR}]`)
+        .forEach((el) => el.removeAttribute(MARK_ATTR));
+    }
+
+    return {
+      enable,
+      disable
+    };
+  })();
+
+  /* -------------------------------------------------------------------------- */
   /* MODULE: Chat Exporter (Lazy MTProto & UI)                                  */
   /* -------------------------------------------------------------------------- */
   const ChatExportModule = (function () {
@@ -1506,6 +1668,10 @@
 
   if (config.hideAllChats) {
     HideAllChatsModule.enable();
+  }
+
+  if (config.hideBotAllMessages) {
+    HideBotAllMessagesModule.enable();
   }
 
   if (config.chatExport) {
