@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Tweaks
 // @namespace      github.com/koresent/userscripts
-// @version        1.4.1
+// @version        1.4.2
 // @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, Hide Bot All Messages (+ New Topic button), and Chat Exporter
 // @author         Koresent
 // @license        GPL-3.0
@@ -976,8 +976,11 @@
     let observer = null;
     let isRunning = false;
     let isSwitching = false;
+    let switchTimer = null;
     let retryTimer = null;
     let newTopicPeerId = null;
+    const knownGhostThreadIds = new Set();
+    const knownGhostKeys = new Set();
 
     function injectStyles() {
       if (document.getElementById(STYLE_ID)) return;
@@ -1018,6 +1021,11 @@
 
     function clearNewTopicMode() {
       newTopicPeerId = null;
+      if (switchTimer) {
+        clearTimeout(switchTimer);
+        switchTimer = null;
+      }
+      isSwitching = false;
       document
         .querySelectorAll(`[${NEW_TOPIC_ATTR}]`)
         .forEach((el) => el.removeAttribute(NEW_TOPIC_ATTR));
@@ -1031,6 +1039,17 @@
       const imChat = win.appImManager?.chat;
       const currentPeerId = Number(imChat?.peerId || 0);
       const currentThreadId = imChat?.threadId || 0;
+
+      // While switching from an active topic to All Messages, threadId clears asynchronously.
+      if (newTopicPeerId && currentPeerId === newTopicPeerId && isSwitching) {
+        if (activeChat && activeChat.getAttribute(NEW_TOPIC_ATTR) !== '1') {
+          activeChat.setAttribute(NEW_TOPIC_ATTR, '1');
+        }
+        document.querySelectorAll(`.${NEW_TOPIC_BTN_CLASS}`).forEach((btn) => {
+          btn.classList.toggle('is-active', Number(btn.dataset.peerId || 0) === newTopicPeerId);
+        });
+        return;
+      }
 
       if (newTopicPeerId && (currentPeerId !== newTopicPeerId || currentThreadId)) {
         clearNewTopicMode();
@@ -1054,35 +1073,44 @@
       });
     }
 
-    function openNewTopic(peerId, topicsContainer) {
+    function openNewTopic(peerId, btn) {
       const numId = Number(peerId);
       if (!numId) return;
 
-      newTopicPeerId = numId;
+      const topicsContainer = btn?.closest?.('.topics-container') || document.querySelector('.topics-container');
       const allItem = topicsContainer?.querySelector(`ul.virtual-chatlist > ${BOT_ALL_SELECTOR}`);
 
+      newTopicPeerId = numId;
       isSwitching = true;
-      if (allItem) {
-        allItem.click();
-      } else if (typeof win.appImManager?.setInnerPeer === 'function') {
+      if (switchTimer) {
+        clearTimeout(switchTimer);
+      }
+
+      let navigated = false;
+      if (typeof win.appImManager?.setInnerPeer === 'function') {
         try {
           win.appImManager.setInnerPeer({ peerId: numId });
+          navigated = true;
         } catch (e) {}
+      }
+      if (!navigated && allItem) {
+        allItem.click();
       }
 
       syncNewTopicMode();
-      setTimeout(() => {
+      switchTimer = setTimeout(() => {
+        switchTimer = null;
         isSwitching = false;
         syncNewTopicMode();
-      }, 400);
+      }, 800);
 
       const input = document.querySelector('.chat.active .input-message-input');
       if (input && typeof input.focus === 'function') {
-        setTimeout(() => input.focus(), 100);
+        setTimeout(() => input.focus(), 120);
       }
     }
 
-    function createNewTopicButton(peerId, topicsContainer) {
+    function createNewTopicButton(peerId) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `btn-icon rp ${NEW_TOPIC_BTN_CLASS}`;
@@ -1094,7 +1122,7 @@
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        openNewTopic(btn.dataset.peerId, topicsContainer);
+        openNewTopic(btn.dataset.peerId, btn);
       });
       return btn;
     }
@@ -1116,7 +1144,7 @@
         return;
       }
 
-      const btn = createNewTopicButton(peerId, topicsContainer);
+      const btn = createNewTopicButton(peerId);
       const searchBtn = header.querySelector('button[aria-label="Search"]');
       if (searchBtn) {
         header.insertBefore(btn, searchBtn);
@@ -1164,18 +1192,9 @@
       return (row.querySelector('.dialog-subtitle')?.textContent || '').trim();
     }
 
-    function dedupeGhostTopics(ul) {
+    function dedupeGhostTopics(ul, peerId) {
       const rows = Array.from(ul.querySelectorAll(':scope > a[data-thread-id]'));
-      if (rows.length < 2) {
-        rows.forEach((row) => {
-          row.removeAttribute(GHOST_ATTR);
-          if (row.hasAttribute(GHOST_SHIFT_ATTR)) {
-            row.style.transform = '';
-            row.removeAttribute(GHOST_SHIFT_ATTR);
-          }
-        });
-        return;
-      }
+      if (rows.length === 0) return;
 
       // Sort by Telegram's virtualized vertical slot without mutating style.top.
       rows.sort((a, b) => (parseFloat(a.style.top) || 0) - (parseFloat(b.style.top) || 0));
@@ -1194,7 +1213,7 @@
         if (title && !isCreated) {
           realTitles.add(title);
         }
-        return { row, threadId, title, isCreated };
+        return { row, threadId, title, isCreated, key: `${peerId}:${title}` };
       });
 
       const ghostSet = new Set();
@@ -1207,14 +1226,28 @@
           group.find((g) => g.row.classList.contains('active')) ||
           group[group.length - 1];
         for (const g of group) {
-          if (g !== keep) ghostSet.add(g.row);
+          if (g !== keep) {
+            ghostSet.add(g.row);
+            if (g.isCreated && g.row.dataset.threadId) {
+              knownGhostThreadIds.add(`${peerId}:${g.row.dataset.threadId}`);
+            }
+          }
         }
       }
 
-      // Hide optimistic "was created" ghost rows whose title already matches a real topic row.
+      // Hide optimistic "was created" ghost rows whose title already matches a real topic row,
+      // and remember them so they stay hidden if the real topic is later deleted.
       for (const item of meta) {
         if (ghostSet.has(item.row)) continue;
         if (item.isCreated && item.title && realTitles.has(item.title)) {
+          ghostSet.add(item.row);
+          if (item.threadId) knownGhostThreadIds.add(`${peerId}:${item.threadId}`);
+          knownGhostKeys.add(item.key);
+        } else if (
+          item.isCreated &&
+          ((item.threadId && knownGhostThreadIds.has(`${peerId}:${item.threadId}`)) ||
+            knownGhostKeys.has(item.key))
+        ) {
           ghostSet.add(item.row);
         }
       }
@@ -1262,7 +1295,7 @@
         }
 
         if (listPeerId && isBotForumPeer(listPeerId)) {
-          dedupeGhostTopics(ul);
+          dedupeGhostTopics(ul, listPeerId);
         }
 
         if (allItem && firstTopic && isBotForumPeer(allItem.dataset.peerId)) {
@@ -1356,6 +1389,12 @@
         clearTimeout(retryTimer);
         retryTimer = null;
       }
+      if (switchTimer) {
+        clearTimeout(switchTimer);
+        switchTimer = null;
+      }
+      knownGhostThreadIds.clear();
+      knownGhostKeys.clear();
       document
         .querySelectorAll(`[${MARK_ATTR}]`)
         .forEach((el) => el.removeAttribute(MARK_ATTR));
