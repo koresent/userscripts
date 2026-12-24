@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Tweaks
 // @namespace      github.com/koresent/userscripts
-// @version        1.3.0
-// @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, Hide Bot All Messages, and Chat Exporter
+// @version        1.4.0
+// @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, Hide Bot All Messages (+ New Topic button), and Chat Exporter
 // @author         Koresent
 // @license        GPL-3.0
 // @icon           data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIzMCIgZmlsbD0iIzQ1ODU4OCIgc3Ryb2tlPSIjNTA0OTQ1IiBzdHJva2Utd2lkdGg9IjEuNSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIsMikgc2NhbGUoMC4xMTcpIj48cGF0aCBkPSJtMTczLjMgMjc0LjcgMzAuNCA4NC4xczMuOCA3LjkgNy45IDcuOSA2NC41LTYyLjkgNjQuNS02Mi45bDY3LjMtMTI5LjktMTY5IDc5LjF6IiBmaWxsPSIjYmRhZTkzIi8+PHBhdGggZD0ibTIxMy42IDI5Ni4zLTUuOCA2MnMtMi40IDE5IDE2LjUgMGMxOS0xOSAzNy4yLTMzLjYgMzcuMi0zMy42IiBmaWxsPSIjOTI4Mzc0Ii8+PHBhdGggZD0ibTE3My44IDI3Ny43LTYyLjUtMjAuNHMtNy41LTMtNS4xLTkuOWMuNS0xLjQgMS41LTIuNiA0LjUtNC43QzEyNC42IDIzMy4xIDM2NyAxNDYgMzY3IDE0NnM2LjgtMi4zIDEwLjktLjhjMiAuNiAzLjYgMi4zIDQgNC40LjQgMS44LjYgMy43LjUgNS41IDAgMS42LS4yIDMuMS0uNCA1LjQtMS41IDIzLjgtNDUuNyAyMDEuNi00NS43IDIwMS42cy0yLjYgMTAuNC0xMi4xIDEwLjhjLTQuNy4yLTkuMy0xLjYtMTIuNi00LjktMTguNi0xNi04Mi44LTU5LjItOTctNjguNi0uNi0uNC0xLjEtMS4xLTEuMi0xLjktLjItMSAuOS0yLjIuOS0yLjJzMTExLjgtOTkuNCAxMTQuOC0xMDkuOGMuMi0uOC0uNi0xLjItMS44LS45LTcuNCAyLjctMTM2LjIgODQuMS0xNTAuNCA5My0uOS4yLTIgLjMtMy4xLjEiIGZpbGw9IiNlYmRiYjIiLz48L2c+PGNpcmNsZSBjeD0iNTEiIGN5PSI1MSIgcj0iOS41IiBmaWxsPSIjMjgyODI4IiBzdHJva2U9IiM1MDQ5NDUiIHN0cm9rZS13aWR0aD0iMS41Ii8+PGNpcmNsZSBjeD0iNTEiIGN5PSI1MSIgcj0iNC41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmYWJkMmYiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9IjUxIiBjeT0iNTEiIHI9IjEuNiIgZmlsbD0iI2ZlODAxOSIvPjwvc3ZnPg==
@@ -910,6 +910,8 @@
   const HideBotAllMessagesModule = (function () {
     const STYLE_ID = 'tweb-hide-bot-all-messages-style';
     const MARK_ATTR = 'data-tweb-bot-forum-no-all';
+    const NEW_TOPIC_ATTR = 'data-tweb-new-topic-mode';
+    const NEW_TOPIC_BTN_CLASS = 'tweb-new-topic-btn';
     const BOT_ALL_SELECTOR = '[data-is-all-chats="true"][data-peer-id]:not([data-peer-id^="-"])';
 
     // Virtualized topic rows use absolute positioning at 64px intervals, so hiding row 0
@@ -923,12 +925,55 @@
       .topics-container ul.virtual-chatlist:has(> a[data-thread-id]) > ${BOT_ALL_SELECTOR} {
         display: none !important;
       }
+
+      .${NEW_TOPIC_BTN_CLASS} {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .${NEW_TOPIC_BTN_CLASS}.is-active {
+        color: var(--primary-color, #3390ec) !important;
+      }
+
+      .chat[${NEW_TOPIC_ATTR}="1"] {
+        position: relative;
+      }
+
+      .chat[${NEW_TOPIC_ATTR}="1"] .bubbles > * {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+
+      .chat[${NEW_TOPIC_ATTR}="1"] .pinned-container {
+        display: none !important;
+      }
+
+      .chat[${NEW_TOPIC_ATTR}="1"]::after {
+        content: "Start a new topic";
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: fit-content;
+        height: fit-content;
+        background: var(--message-highlighting-color, rgba(0, 0, 0, 0.32));
+        color: #ffffff;
+        padding: 8px 16px;
+        border-radius: 18px;
+        font-size: 14px;
+        font-weight: 500;
+        pointer-events: none;
+        white-space: nowrap;
+        z-index: 2;
+      }
     `;
 
     let observer = null;
     let isRunning = false;
     let isSwitching = false;
     let retryTimer = null;
+    let newTopicPeerId = null;
 
     function injectStyles() {
       if (document.getElementById(STYLE_ID)) return;
@@ -943,6 +988,18 @@
       if (style) style.remove();
     }
 
+    function getBotForumUser(peerId) {
+      const numId = Number(peerId);
+      if (!numId || numId <= 0) return null;
+      try {
+        const user = win.apiManagerProxy?.getUser?.(numId);
+        if (user?.pFlags?.bot && user.pFlags.bot_forum_view) {
+          return user;
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function isBotForumPeer(peerId) {
       const numId = Number(peerId);
       if (!numId || numId <= 0) return false;
@@ -955,18 +1012,163 @@
       return true;
     }
 
+    function clearNewTopicMode() {
+      newTopicPeerId = null;
+      document
+        .querySelectorAll(`[${NEW_TOPIC_ATTR}]`)
+        .forEach((el) => el.removeAttribute(NEW_TOPIC_ATTR));
+      document
+        .querySelectorAll(`.${NEW_TOPIC_BTN_CLASS}.is-active`)
+        .forEach((btn) => btn.classList.remove('is-active'));
+    }
+
+    function syncNewTopicMode() {
+      const activeChat = document.querySelector('.chat.active');
+      const imChat = win.appImManager?.chat;
+      const currentPeerId = Number(imChat?.peerId || 0);
+      const currentThreadId = imChat?.threadId || 0;
+
+      if (newTopicPeerId && (currentPeerId !== newTopicPeerId || currentThreadId)) {
+        clearNewTopicMode();
+        return;
+      }
+
+      const shouldShowEmpty = !!(newTopicPeerId && currentPeerId === newTopicPeerId && !currentThreadId);
+      if (shouldShowEmpty && activeChat) {
+        if (activeChat.getAttribute(NEW_TOPIC_ATTR) !== '1') {
+          activeChat.setAttribute(NEW_TOPIC_ATTR, '1');
+        }
+      } else {
+        document
+          .querySelectorAll(`[${NEW_TOPIC_ATTR}]`)
+          .forEach((el) => el.removeAttribute(NEW_TOPIC_ATTR));
+      }
+
+      document.querySelectorAll(`.${NEW_TOPIC_BTN_CLASS}`).forEach((btn) => {
+        const btnPeerId = Number(btn.dataset.peerId || 0);
+        btn.classList.toggle('is-active', shouldShowEmpty && btnPeerId === newTopicPeerId);
+      });
+    }
+
+    function openNewTopic(peerId, topicsContainer) {
+      const numId = Number(peerId);
+      if (!numId) return;
+
+      newTopicPeerId = numId;
+      const allItem = topicsContainer?.querySelector(`ul.virtual-chatlist > ${BOT_ALL_SELECTOR}`);
+
+      isSwitching = true;
+      if (allItem) {
+        allItem.click();
+      } else if (typeof win.appImManager?.setInnerPeer === 'function') {
+        try {
+          win.appImManager.setInnerPeer({ peerId: numId });
+        } catch (e) {}
+      }
+
+      syncNewTopicMode();
+      setTimeout(() => {
+        isSwitching = false;
+        syncNewTopicMode();
+      }, 400);
+
+      const input = document.querySelector('.chat.active .input-message-input');
+      if (input && typeof input.focus === 'function') {
+        setTimeout(() => input.focus(), 100);
+      }
+    }
+
+    function createNewTopicButton(peerId, topicsContainer) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `btn-icon rp ${NEW_TOPIC_BTN_CLASS}`;
+      btn.setAttribute('aria-label', 'New topic');
+      btn.setAttribute('title', 'New topic');
+      btn.dataset.peerId = String(peerId);
+      btn.innerHTML =
+        '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openNewTopic(btn.dataset.peerId, topicsContainer);
+      });
+      return btn;
+    }
+
+    function syncNewTopicButton(topicsContainer, peerId) {
+      const header = topicsContainer.querySelector('.sidebar-header');
+      if (!header) return;
+      const existing = header.querySelector(`.${NEW_TOPIC_BTN_CLASS}`);
+      const user = getBotForumUser(peerId);
+      const canCreate = !!(user && user.pFlags?.bot_forum_can_manage_topics);
+
+      if (!canCreate) {
+        if (existing) existing.remove();
+        return;
+      }
+
+      if (existing) {
+        existing.dataset.peerId = String(peerId);
+        return;
+      }
+
+      const btn = createNewTopicButton(peerId, topicsContainer);
+      const searchBtn = header.querySelector('button[aria-label="Search"]');
+      if (searchBtn) {
+        header.insertBefore(btn, searchBtn);
+      } else {
+        header.appendChild(btn);
+      }
+    }
+
+    function onDocumentClickCapture(e) {
+      if (!isRunning || !newTopicPeerId) return;
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+
+      const topicLink = target.closest('.topics-container ul.virtual-chatlist > a[data-thread-id]');
+      if (topicLink) {
+        clearNewTopicMode();
+        return;
+      }
+
+      const sendBtn = target.closest('.chat.active .btn-send');
+      if (sendBtn && document.querySelector(`.chat.active[${NEW_TOPIC_ATTR}="1"]`)) {
+        setTimeout(clearNewTopicMode, 150);
+      }
+    }
+
+    function onKeyDownCapture(e) {
+      if (!isRunning || !newTopicPeerId) return;
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      if (target.closest(`.chat.active[${NEW_TOPIC_ATTR}="1"] .input-message-input`)) {
+        setTimeout(clearNewTopicMode, 150);
+      }
+    }
+
     function syncTopicsLists() {
       if (!isRunning) return;
-      const lists = document.querySelectorAll('.topics-container ul.virtual-chatlist');
-      for (const ul of lists) {
+      const containers = document.querySelectorAll('.topics-container');
+      for (const container of containers) {
+        const ul = container.querySelector('ul.virtual-chatlist');
+        if (!ul) continue;
+
         const allItem = ul.querySelector(`:scope > ${BOT_ALL_SELECTOR}`);
         const firstTopic = ul.querySelector(':scope > a[data-thread-id]');
+        const listPeerId = allItem?.dataset?.peerId || firstTopic?.dataset?.peerId || '';
+
+        if (listPeerId) {
+          syncNewTopicButton(container, listPeerId);
+        }
 
         if (allItem && firstTopic && isBotForumPeer(allItem.dataset.peerId)) {
           if (ul.getAttribute(MARK_ATTR) !== '1') {
             ul.setAttribute(MARK_ATTR, '1');
           }
-          if (!isSwitching && allItem.classList.contains('active')) {
+          const isNewTopicActive = newTopicPeerId === Number(allItem.dataset.peerId);
+          if (!isSwitching && !isNewTopicActive && !win.appImManager?.chat?.threadId && allItem.classList.contains('active')) {
             isSwitching = true;
             firstTopic.click();
             setTimeout(() => {
@@ -982,6 +1184,8 @@
           ul.removeAttribute(MARK_ATTR);
         }
       }
+
+      syncNewTopicMode();
     }
 
     function observeTopics() {
@@ -1025,6 +1229,8 @@
       isRunning = true;
       isSwitching = false;
       injectStyles();
+      document.addEventListener('click', onDocumentClickCapture, true);
+      document.addEventListener('keydown', onKeyDownCapture, true);
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', observeTopics, { once: true });
       } else {
@@ -1037,6 +1243,9 @@
       isRunning = false;
       isSwitching = false;
       removeStyles();
+      clearNewTopicMode();
+      document.removeEventListener('click', onDocumentClickCapture, true);
+      document.removeEventListener('keydown', onKeyDownCapture, true);
       if (observer) {
         observer.disconnect();
         observer = null;
@@ -1048,6 +1257,9 @@
       document
         .querySelectorAll(`[${MARK_ATTR}]`)
         .forEach((el) => el.removeAttribute(MARK_ATTR));
+      document
+        .querySelectorAll(`.${NEW_TOPIC_BTN_CLASS}`)
+        .forEach((el) => el.remove());
     }
 
     return {
