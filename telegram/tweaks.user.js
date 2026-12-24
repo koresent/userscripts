@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           ⚙ [Telegram Web K] Tweaks
 // @namespace      github.com/koresent/userscripts
-// @version        1.4.0
+// @version        1.4.1
 // @description    All-in-one tweaks for Telegram Web K: Avatar online ring, No Stories, Hide All Chats folder, Hide Bot All Messages (+ New Topic button), and Chat Exporter
 // @author         Koresent
 // @license        GPL-3.0
@@ -926,6 +926,10 @@
         display: none !important;
       }
 
+      .topics-container ul.virtual-chatlist > a[data-tweb-ghost-topic="1"] {
+        display: none !important;
+      }
+
       .${NEW_TOPIC_BTN_CLASS} {
         display: inline-flex;
         align-items: center;
@@ -1148,6 +1152,100 @@
       }
     }
 
+    const CREATED_GHOST_RE = /was created|was cre\.\.\.|был[ао]? создан/i;
+    const GHOST_ATTR = 'data-tweb-ghost-topic';
+    const GHOST_SHIFT_ATTR = 'data-tweb-ghost-shift';
+
+    function getTopicRowTitle(row) {
+      return (row.querySelector('.peer-title-inner, .peer-title, .user-title')?.textContent || '').trim();
+    }
+
+    function getTopicRowSubtitle(row) {
+      return (row.querySelector('.dialog-subtitle')?.textContent || '').trim();
+    }
+
+    function dedupeGhostTopics(ul) {
+      const rows = Array.from(ul.querySelectorAll(':scope > a[data-thread-id]'));
+      if (rows.length < 2) {
+        rows.forEach((row) => {
+          row.removeAttribute(GHOST_ATTR);
+          if (row.hasAttribute(GHOST_SHIFT_ATTR)) {
+            row.style.transform = '';
+            row.removeAttribute(GHOST_SHIFT_ATTR);
+          }
+        });
+        return;
+      }
+
+      // Sort by Telegram's virtualized vertical slot without mutating style.top.
+      rows.sort((a, b) => (parseFloat(a.style.top) || 0) - (parseFloat(b.style.top) || 0));
+
+      const byThreadId = new Map();
+      const realTitles = new Set();
+      const meta = rows.map((row) => {
+        const threadId = row.dataset.threadId || '';
+        const title = getTopicRowTitle(row);
+        const subtitle = getTopicRowSubtitle(row);
+        const isCreated = CREATED_GHOST_RE.test(subtitle);
+        if (threadId) {
+          if (!byThreadId.has(threadId)) byThreadId.set(threadId, []);
+          byThreadId.get(threadId).push({ row, isCreated });
+        }
+        if (title && !isCreated) {
+          realTitles.add(title);
+        }
+        return { row, threadId, title, isCreated };
+      });
+
+      const ghostSet = new Set();
+
+      // Hide duplicate rows sharing the same threadId, preferring to drop the "was created" placeholder.
+      for (const group of byThreadId.values()) {
+        if (group.length < 2) continue;
+        const keep =
+          group.find((g) => !g.isCreated) ||
+          group.find((g) => g.row.classList.contains('active')) ||
+          group[group.length - 1];
+        for (const g of group) {
+          if (g !== keep) ghostSet.add(g.row);
+        }
+      }
+
+      // Hide optimistic "was created" ghost rows whose title already matches a real topic row.
+      for (const item of meta) {
+        if (ghostSet.has(item.row)) continue;
+        if (item.isCreated && item.title && realTitles.has(item.title)) {
+          ghostSet.add(item.row);
+        }
+      }
+
+      let hiddenBefore = 0;
+      for (const item of meta) {
+        const { row } = item;
+        if (ghostSet.has(row)) {
+          row.setAttribute(GHOST_ATTR, '1');
+          if (row.hasAttribute(GHOST_SHIFT_ATTR)) {
+            row.style.transform = '';
+            row.removeAttribute(GHOST_SHIFT_ATTR);
+          }
+          hiddenBefore++;
+          continue;
+        }
+
+        row.removeAttribute(GHOST_ATTR);
+        if (hiddenBefore > 0) {
+          const shift = `translateY(-${hiddenBefore * 64}px)`;
+          if (row.style.transform !== shift) {
+            row.style.transform = shift;
+          }
+          row.setAttribute(GHOST_SHIFT_ATTR, String(hiddenBefore));
+        } else if (row.hasAttribute(GHOST_SHIFT_ATTR)) {
+          row.style.transform = '';
+          row.removeAttribute(GHOST_SHIFT_ATTR);
+        }
+      }
+    }
+
     function syncTopicsLists() {
       if (!isRunning) return;
       const containers = document.querySelectorAll('.topics-container');
@@ -1161,6 +1259,10 @@
 
         if (listPeerId) {
           syncNewTopicButton(container, listPeerId);
+        }
+
+        if (listPeerId && isBotForumPeer(listPeerId)) {
+          dedupeGhostTopics(ul);
         }
 
         if (allItem && firstTopic && isBotForumPeer(allItem.dataset.peerId)) {
@@ -1260,6 +1362,15 @@
       document
         .querySelectorAll(`.${NEW_TOPIC_BTN_CLASS}`)
         .forEach((el) => el.remove());
+      document
+        .querySelectorAll(`[${GHOST_ATTR}]`)
+        .forEach((el) => el.removeAttribute(GHOST_ATTR));
+      document
+        .querySelectorAll(`[${GHOST_SHIFT_ATTR}]`)
+        .forEach((el) => {
+          el.style.transform = '';
+          el.removeAttribute(GHOST_SHIFT_ATTR);
+        });
     }
 
     return {
